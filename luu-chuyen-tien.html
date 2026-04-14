@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luu Chuyen Tien TH</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:sans-serif;background:#0d1117;color:#e2e8f0;height:100vh;overflow:hidden;display:flex;flex-direction:column}
+#ld{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;z-index:9999}
+.spin{width:36px;height:36px;border:3px solid rgba(255,255,255,.1);border-top-color:#00d26a;border-radius:50%;animation:sp .6s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+#ld p{color:#fff;font-size:13px}
+@keyframes dash{to{stroke-dashoffset:-20}}
+.fl{stroke-dasharray:6 3;animation:dash .75s linear infinite}
+.pb{padding:4px 11px;border-radius:20px;font-size:11px;color:#8b949e;cursor:pointer;transition:all .15s}
+.pb.on{background:#1a7f37;color:#56d364;font-weight:700}
+.dc{position:absolute;cursor:grab;user-select:none;z-index:2;border-radius:10px;overflow:hidden}
+.dc:active{cursor:grabbing}
+.dc-hdr{padding:6px 10px 5px;border-bottom:1px solid rgba(255,255,255,.06);display:flex;align-items:center;justify-content:space-between}
+.dc-body{padding:5px 10px}
+.dr{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:10px}
+.dr:last-child{border-bottom:none}
+.dnet{margin-top:4px;border-radius:5px;padding:4px 7px;display:flex;justify-content:space-between;font-size:11px}
+.dm-row{padding:4px 8px;border-radius:5px;border:1px solid rgba(255,255,255,.06);cursor:pointer;margin-bottom:3px;transition:all .15s}
+.dm-row:hover{background:rgba(255,255,255,.04)}
+.dm-row.on{border-color:rgba(35,134,54,.35);background:rgba(35,134,54,.07)}
+.si{width:100%;padding:7px 9px;border-radius:6px;border:1px solid rgba(255,255,255,.1);background:#0d1117;color:#f0f6fc;font-size:12px;outline:none;margin-bottom:6px}
+.si:focus{border-color:#238636}
+.sin{width:52px;padding:5px 6px;border-radius:5px;border:1px solid rgba(255,255,255,.1);background:#0d1117;color:#f0f6fc;font-size:12px;outline:none;text-align:center}
+.sbox{padding:10px 12px;background:#0d1117;border-radius:8px;margin-bottom:10px}
+.cal{position:fixed;z-index:8000;background:#21262d;border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:12px;box-shadow:0 16px 50px rgba(0,0,0,.6);display:none;min-width:232px}
+.cal.show{display:block}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cd{text-align:center;font-size:11px;padding:5px 0;border-radius:5px;cursor:pointer;color:#8b949e}
+.cd:hover{background:rgba(255,255,255,.08);color:#f0f6fc}
+.cd.today{color:#58a6ff;font-weight:700}
+.cd.sel{background:#238636;color:#fff;font-weight:700}
+.cd.inr{background:rgba(35,134,54,.2);color:#56d364}
+#err{display:none;padding:5px 16px;background:rgba(248,81,73,.1);border-bottom:1px solid rgba(248,81,73,.25);color:#ff7b72;font-size:11px;flex-shrink:0}
+
+#login-overlay{position:fixed;inset:0;z-index:9999;background:linear-gradient(135deg,#0f172a,#1e293b);display:flex;align-items:center;justify-content:center;}
+#login-overlay.hidden{display:none;}
+.login-box{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:36px 28px;width:300px;max-width:90vw;text-align:center;}
+.login-logo{font-size:36px;margin-bottom:12px;}
+.login-title{font-size:18px;font-weight:700;color:#fff;margin-bottom:4px;}
+.login-sub{font-size:13px;color:rgba(255,255,255,.5);margin-bottom:24px;}
+.login-inp{width:100%;padding:13px 16px;border-radius:11px;border:1.5px solid rgba(255,255,255,.15);background:rgba(255,255,255,.07);color:#fff;font-size:16px;outline:none;box-sizing:border-box;text-align:center;letter-spacing:4px;font-weight:700;}
+.login-inp:focus{border-color:#00d26a;}
+.login-inp::placeholder{letter-spacing:normal;font-weight:400;}
+.login-btn{margin-top:14px;width:100%;padding:13px;border-radius:11px;border:none;background:#00d26a;color:#fff;font-size:15px;font-weight:700;cursor:pointer;}
+.login-btn:active{opacity:.85;}
+.login-err{margin-top:10px;font-size:13px;color:#ff6b6b;min-height:18px;}
+
+</style>
+</head>
+<body>
+
+<div id="login-overlay">
+  <div class="login-box">
+    <div class="login-logo">💸</div>
+    <div class="login-title">Luu Chuyen Tien</div>
+    <div class="login-sub">Nhap mat khau de tiep tuc</div>
+    <input class="login-inp" type="password" id="loginInp" placeholder="Mat khau..." maxlength="30" onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="login-btn" onclick="doLogin()">Dang nhap</button>
+    <div class="login-err" id="loginErr"></div>
+  </div>
+</div>
+
+
+<div id="ld" style="display:none;flex-direction:column"><div class="spin"></div><p id="ld-msg">Dang tai du lieu...</p></div>
+
+<!-- SETUP SCREEN -->
+<div id="setup" style="display:none;min-height:100vh;background:#0d1117;align-items:center;justify-content:center;padding:20px">
+<div style="background:#161b22;border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:28px;max-width:500px;width:100%">
+  <div style="font-size:16px;font-weight:700;color:#f0f6fc;margin-bottom:6px">Luu Chuyen Tien TH</div>
+  <div style="font-size:11px;color:#8b949e;margin-bottom:20px;line-height:1.6">Ket noi 3 tab Google Sheet. Link lay tu: File → Share → Publish to web → tab tuong ung → CSV.</div>
+
+  <div class="sbox" style="border:1px solid rgba(0,210,106,.2)">
+    <div style="font-size:9px;font-weight:700;color:#00d26a;text-transform:uppercase;letter-spacing:.5px;margin-bottom:7px">Tab ThuChi</div>
+    <input class="si" id="su-tc" placeholder="https://docs.google.com/...">
+    <div style="display:flex;gap:8px;align-items:center">
+      <span style="font-size:10px;color:#8b949e;white-space:nowrap">Ton TM dau ky (VND):</span>
+      <input class="si" id="su-tm0" placeholder="0" type="number" style="margin-bottom:0;max-width:120px">
+    </div>
+  </div>
+
+  <div class="sbox" style="border:1px solid rgba(88,166,255,.2)">
+    <div style="font-size:9px;font-weight:700;color:#58a6ff;text-transform:uppercase;letter-spacing:.5px;margin-bottom:7px">Tab NganHang</div>
+    <input class="si" id="su-nh" placeholder="https://docs.google.com/..." style="margin-bottom:0">
+    <div style="font-size:9px;color:#8b949e;margin-top:5px">Col: A=So_tham_chieu, B=Ngay, C=Ghi_no, D=Ghi_co, E=So_du</div>
+  </div>
+
+  <div class="sbox" style="border:1px solid rgba(167,139,250,.2)">
+    <div style="font-size:9px;font-weight:700;color:#a78bfa;text-transform:uppercase;letter-spacing:.5px;margin-bottom:7px">Tab QuyKeToan</div>
+    <input class="si" id="su-kt" placeholder="https://docs.google.com/..." style="margin-bottom:0">
+    <div style="font-size:9px;color:#8b949e;margin-top:5px">Col: A=Ngay, B=QuyKeToan (so du hien tai)</div>
+  </div>
+
+  <button onclick="saveSetup()" style="width:100%;padding:11px;border-radius:8px;background:#238636;border:none;color:#fff;font-size:14px;font-weight:700;cursor:pointer;margin-top:4px">Bat dau →</button>
+  <div id="su-err" style="display:none;margin-top:10px;font-size:11px;color:#ff7b72;text-align:center"></div>
+</div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app" style="display:none;flex-direction:column;height:100vh">
+
+<!-- HEADER -->
+<header style="background:#161b22;border-bottom:1px solid rgba(255,255,255,.07);padding:0 16px;display:flex;align-items:center;height:48px;gap:9px;flex-shrink:0">
+  <span style="font-size:13px;font-weight:700;color:#f0f6fc;margin-right:4px">Luu Chuyen Tien TH</span>
+  <div style="display:flex;gap:3px;background:rgba(255,255,255,.05);padding:3px;border-radius:20px">
+    <span class="pb on" id="pb-today" onclick="setPeriod('today',this)">Hom nay</span>
+    <span class="pb" id="pb-week" onclick="setPeriod('week',this)">Tuan</span>
+    <span class="pb" id="pb-month" onclick="setPeriod('month',this)">Thang</span>
+  </div>
+  <button style="padding:4px 9px;border-radius:6px;border:1px solid rgba(255,255,255,.1);background:transparent;color:#8b949e;font-size:11px;cursor:pointer" id="btn-from" onclick="openCal('from',this)">Tu ngay</button>
+  <button style="padding:4px 9px;border-radius:6px;border:1px solid rgba(255,255,255,.1);background:transparent;color:#8b949e;font-size:11px;cursor:pointer" id="btn-to" onclick="openCal('to',this)">Den ngay</button>
+  <span style="font-size:10px;color:#8b949e;margin-left:auto" id="upd-t"></span>
+  <button style="padding:4px 10px;border-radius:6px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#e2e8f0;font-size:11px;cursor:pointer" onclick="loadAll()">Lam moi</button>
+  <button style="padding:4px 10px;border-radius:6px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#e2e8f0;font-size:11px;cursor:pointer" onclick="openSettings()">Cai dat</button>
+</header>
+
+<div id="err"></div>
+
+<div style="display:flex;flex:1;overflow:hidden">
+
+<!-- LEFT PANEL -->
+<div style="width:152px;flex-shrink:0;background:#161b22;border-right:1px solid rgba(255,255,255,.07);padding:11px 9px;overflow-y:auto;display:flex;flex-direction:column;gap:0">
+  <div style="font-size:9px;font-weight:700;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:7px">Nhom danh muc</div>
+  <div id="dm-list"></div>
+
+  <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.07)">
+    <div style="font-size:9px;font-weight:700;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Ton dau ky (TM)</div>
+    <div style="padding:6px 8px;background:#0d1117;border-radius:7px;border:1px solid rgba(255,255,255,.08);cursor:pointer" onclick="openSettings()">
+      <div style="font-size:9px;color:#8b949e;margin-bottom:2px">Tien mat (nhap tay)</div>
+      <div style="font-size:13px;font-weight:700;color:#00d26a" id="lbl-tm0">---</div>
+    </div>
+    <div style="margin-top:5px;padding:5px 7px;background:#0d1117;border-radius:6px;border:1px solid rgba(88,166,255,.15)">
+      <div style="font-size:9px;color:#58a6ff;font-weight:700">Quy NH</div>
+      <div style="font-size:9px;color:#8b949e">Tu dong tu NganHang</div>
+    </div>
+    <div style="margin-top:4px;padding:5px 7px;background:#0d1117;border-radius:6px;border:1px solid rgba(167,139,250,.15)">
+      <div style="font-size:9px;color:#a78bfa;font-weight:700">Quy KT Cam</div>
+      <div style="font-size:9px;color:#8b949e">Tu dong tu QuyKeToan</div>
+    </div>
+  </div>
+
+  <div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.07)">
+    <div style="font-size:9px;font-weight:700;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Doi chieu NH</div>
+    <div id="rs-nh" style="font-size:10px;color:#8b949e;line-height:1.6"></div>
+  </div>
+  <div style="margin-top:8px;font-size:9px;color:#8b949e;padding:5px 6px;background:rgba(255,255,255,.03);border-radius:6px;line-height:1.5">Keo hop de di chuyen</div>
+</div>
+
+<!-- CANVAS -->
+<div id="cv" style="flex:1;position:relative;overflow:hidden;background:#0d1117">
+  <svg id="arsvg" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1"></svg>
+
+  <!-- CARD: Thu vao -->
+  <div id="c-thu" class="dc" style="width:140px;background:#161b22;border:1px solid rgba(0,210,106,.3)" onmousedown="startDrag(event,'thu')" ontouchstart="startDrag(event,'thu')">
+    <div class="dc-hdr" style="background:rgba(0,210,106,.07)"><span style="font-size:9px;font-weight:700;color:#00d26a;text-transform:uppercase;letter-spacing:.5px">Thu vao</span><span style="font-size:8px;color:#8b949e;background:rgba(0,210,106,.1);padding:1px 5px;border-radius:4px">ThuChi</span></div>
+    <div class="dc-body" id="bd-thu"></div>
+  </div>
+
+  <!-- CARD: Quy TM -->
+  <div id="c-tm" class="dc" style="width:128px;background:#161b22;border:1px solid rgba(0,210,106,.3)" onmousedown="startDrag(event,'tm')" ontouchstart="startDrag(event,'tm')">
+    <div class="dc-hdr" style="background:rgba(0,210,106,.07)"><span style="font-size:9px;font-weight:700;color:#00d26a;text-transform:uppercase;letter-spacing:.5px">Quy TM</span><span style="font-size:8px;color:#56d364">Tien mat</span></div>
+    <div class="dc-body" id="bd-tm"></div>
+  </div>
+
+  <!-- CARD: Quy NH -->
+  <div id="c-nh" class="dc" style="width:128px;background:#161b22;border:1px solid rgba(88,166,255,.3)" onmousedown="startDrag(event,'nh')" ontouchstart="startDrag(event,'nh')">
+    <div class="dc-hdr" style="background:rgba(88,166,255,.07)"><span style="font-size:9px;font-weight:700;color:#58a6ff;text-transform:uppercase;letter-spacing:.5px">Quy NH</span><span style="font-size:8px;color:#58a6ff;background:rgba(88,166,255,.1);padding:1px 5px;border-radius:4px">NganHang</span></div>
+    <div class="dc-body" id="bd-nh"></div>
+  </div>
+
+  <!-- CARD: Quy KT -->
+  <div id="c-kt" class="dc" style="width:128px;background:#1e1428;border:1px solid rgba(167,139,250,.3)" onmousedown="startDrag(event,'kt')" ontouchstart="startDrag(event,'kt')">
+    <div class="dc-hdr" style="background:rgba(167,139,250,.07)"><span style="font-size:9px;font-weight:700;color:#a78bfa;text-transform:uppercase;letter-spacing:.5px">KT Cam</span><span style="font-size:8px;color:#a78bfa;background:rgba(167,139,250,.1);padding:1px 5px;border-radius:4px">QuyKeToan</span></div>
+    <div class="dc-body" id="bd-kt"></div>
+  </div>
+
+  <!-- CARD: Chi ra -->
+  <div id="c-chi" class="dc" style="width:138px;background:#161b22;border:1px solid rgba(255,123,114,.3)" onmousedown="startDrag(event,'chi')" ontouchstart="startDrag(event,'chi')">
+    <div class="dc-hdr" style="background:rgba(255,123,114,.07)"><span style="font-size:9px;font-weight:700;color:#ff7b72;text-transform:uppercase;letter-spacing:.5px">Chi ra</span><span style="font-size:8px;color:#8b949e;background:rgba(255,123,114,.1);padding:1px 5px;border-radius:4px">ThuChi</span></div>
+    <div class="dc-body" id="bd-chi"></div>
+  </div>
+
+  <!-- CARD: Tong ton -->
+  <div id="c-ton" class="dc" style="width:138px;background:#161b22;border:1px solid rgba(255,255,255,.14)" onmousedown="startDrag(event,'ton')" ontouchstart="startDrag(event,'ton')">
+    <div class="dc-hdr" style="background:rgba(255,255,255,.03)"><span style="font-size:9px;font-weight:700;color:#f0f6fc;text-transform:uppercase;letter-spacing:.5px">Tong ton cuoi</span></div>
+    <div class="dc-body" id="bd-ton"></div>
+  </div>
+
+  <div style="position:absolute;bottom:10px;right:12px;display:flex;gap:10px;background:rgba(22,27,34,.92);border:1px solid rgba(255,255,255,.06);border-radius:20px;padding:5px 13px;z-index:3">
+    <span style="display:flex;align-items:center;gap:4px;font-size:9px;color:#8b949e"><span style="display:inline-block;width:14px;height:2px;background:#00d26a;border-radius:1px"></span>Thu vao</span>
+    <span style="display:flex;align-items:center;gap:4px;font-size:9px;color:#8b949e"><span style="display:inline-block;width:14px;height:2px;background:#ff7b72;border-radius:1px"></span>Chi ra</span>
+    <span style="display:flex;align-items:center;gap:4px;font-size:9px;color:#8b949e"><span style="display:inline-block;width:14px;height:0;border-top:2px dashed #8b949e"></span>Ton cuoi</span>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div id="settings-overlay" onclick="if(event.target===this)closeSettings()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:7000;align-items:center;justify-content:center">
+<div style="background:#161b22;border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:24px;width:500px;max-width:95vw;max-height:90vh;overflow-y:auto">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+    <span style="font-size:15px;font-weight:700;color:#f0f6fc">Cai dat Sheet</span>
+    <button onclick="closeSettings()" style="background:rgba(255,255,255,.07);border:none;color:#e2e8f0;font-size:12px;cursor:pointer;border-radius:6px;padding:4px 10px">Dong</button>
+  </div>
+
+  <div class="sbox" style="border:1px solid rgba(0,210,106,.2);margin-bottom:10px">
+    <div style="font-size:9px;font-weight:700;color:#00d26a;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Tab ThuChi</div>
+    <input class="si" id="si-tc" placeholder="Link pub CSV cua tab ThuChi">
+    <div style="display:flex;gap:8px;align-items:center">
+      <span style="font-size:10px;color:#8b949e;white-space:nowrap">Ton TM dau ky (VND):</span>
+      <input class="si" id="si-tm0" type="number" placeholder="0" style="margin-bottom:0;max-width:130px">
+    </div>
+    <div style="margin-top:6px;display:flex;gap:8px;align-items:center">
+      <span style="font-size:10px;color:#8b949e;white-space:nowrap">Col Loai GD (Thu/Chi):</span>
+      <input class="sin" id="si-col-loai" type="number" value="4">
+      <span style="font-size:10px;color:#8b949e;white-space:nowrap">Col So Tien:</span>
+      <input class="sin" id="si-col-st" type="number" value="6">
+    </div>
+    <div style="margin-top:5px;display:flex;gap:8px;align-items:center">
+      <span style="font-size:10px;color:#8b949e;white-space:nowrap">Col Phuong Thuc (TM/NH/KT):</span>
+      <input class="sin" id="si-col-pt" type="number" value="9">
+      <span style="font-size:10px;color:#8b949e;white-space:nowrap">Col DM:</span>
+      <input class="sin" id="si-col-dm" type="number" value="15">
+    </div>
+  </div>
+
+  <div class="sbox" style="border:1px solid rgba(88,166,255,.2);margin-bottom:10px">
+    <div style="font-size:9px;font-weight:700;color:#58a6ff;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Tab NganHang</div>
+    <input class="si" id="si-nh" placeholder="Link pub CSV cua tab NganHang" style="margin-bottom:4px">
+    <div style="font-size:9px;color:#8b949e">Col: A=So_tham_chieu, B=Ngay (DD/MM/YYYY HH:MM), C=Ghi_no, D=Ghi_co, E=So_du</div>
+  </div>
+
+  <div class="sbox" style="border:1px solid rgba(167,139,250,.2);margin-bottom:16px">
+    <div style="font-size:9px;font-weight:700;color:#a78bfa;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Tab QuyKeToan</div>
+    <input class="si" id="si-kt" placeholder="Link pub CSV cua tab QuyKeToan" style="margin-bottom:4px">
+    <div style="font-size:9px;color:#8b949e">Col: A=Ngay, B=QuyKeToan (so du)</div>
+  </div>
+
+  <div style="margin-bottom:12px;padding:8px 10px;background:#0d1117;border-radius:7px;font-size:10px;color:#8b949e;line-height:1.7">
+    <b style="color:#f0c040">Luu y:</b> Link pub URL (co /pub?) thi de trong Ten sheet. Deploy Netlify de tranh loi CORS.
+  </div>
+
+  <div style="display:flex;gap:10px">
+    <button onclick="saveSettings()" style="flex:1;padding:10px;border-radius:8px;background:#238636;border:none;color:#fff;font-size:13px;font-weight:700;cursor:pointer">Luu va tai lai</button>
+    <button onclick="closeSettings()" style="padding:10px 16px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:transparent;color:#8b949e;font-size:13px;cursor:pointer">Huy</button>
+  </div>
+  <div id="si-note" style="display:none;margin-top:10px;font-size:11px;color:#56d364;text-align:center;padding:6px;background:rgba(35,134,54,.1);border-radius:6px"></div>
+</div>
+</div>
+
+<!-- CALENDAR -->
+<div class="cal" id="cal">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+    <button style="background:none;border:1px solid rgba(255,255,255,.14);color:#8b949e;width:26px;height:26px;border-radius:5px;cursor:pointer;font-size:14px" onclick="calNav(-1)">&#8249;</button>
+    <span style="font-size:12px;font-weight:700;color:#f0f6fc" id="cal-title"></span>
+    <button style="background:none;border:1px solid rgba(255,255,255,.14);color:#8b949e;width:26px;height:26px;border-radius:5px;cursor:pointer;font-size:14px" onclick="calNav(1)">&#8250;</button>
+  </div>
+  <div class="cal-grid" id="cal-grid"></div>
+  <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.07)">
+    <button style="padding:3px 8px;border-radius:20px;border:1px solid rgba(255,255,255,.1);background:transparent;color:#8b949e;font-size:10px;cursor:pointer" onclick="setPeriod('today',null);closeCal()">Hom nay</button>
+    <button style="padding:3px 8px;border-radius:20px;border:1px solid rgba(255,255,255,.1);background:transparent;color:#8b949e;font-size:10px;cursor:pointer" onclick="setPeriod('week',null);closeCal()">Tuan</button>
+    <button style="padding:3px 8px;border-radius:20px;border:1px solid rgba(255,255,255,.1);background:transparent;color:#8b949e;font-size:10px;cursor:pointer" onclick="setPeriod('month',null);closeCal()">Thang</button>
+    <button style="padding:3px 8px;border-radius:20px;border:1px solid rgba(255,255,255,.1);background:transparent;color:#8b949e;font-size:10px;cursor:pointer" onclick="clearCal()">Xoa</button>
+  </div>
+</div>
+
+<script>
+var CFG={urlTC:'',urlNH:'',urlKT:'',tm0:0,colLoai:4,colST:6,colPT:9,colDM:15};
+var DATA={tc:[],nh:[],kt:[]};
+var CAL={from:null,to:null,target:'from',y:0,m:0};
+var DRAG={k:null,ox:0,oy:0};
+var LAST_M=null;
+var MONTHS=['Thang 1','Thang 2','Thang 3','Thang 4','Thang 5','Thang 6','Thang 7','Thang 8','Thang 9','Thang 10','Thang 11','Thang 12'];
+var DOWS=['CN','T2','T3','T4','T5','T6','T7'];
+var DM_FILTER=null;
+
+var CP={
+  thu:{x:10,  y:28, w:140,h:0},
+  tm: {x:178, y:28, w:128,h:0},
+  nh: {x:178, y:200,w:128,h:0},
+  kt: {x:178, y:355,w:128,h:0},
+  chi:{x:334, y:28, w:138,h:0},
+  ton:{x:334, y:355,w:138,h:0}
+};
+
+var DM_GROUPS=[
+  {id:'T',label:'T01-T03 Thu',sub:'Ban hang, thu khac',col:'#00d26a',prefix:'T'},
+  {id:'C01',label:'C01-C05 NVL',sub:'La chuoi, bot thinh...',col:'#fb923c',prefix:'C0'},
+  {id:'C10',label:'C10-C11 Luong',sub:'Co dinh, thoi vu',col:'#f0c040',prefix:'C1'},
+  {id:'C20',label:'C20-C21 Van chuyen',sub:'Ship, xe tai',col:'#58a6ff',prefix:'C2'},
+  {id:'C30',label:'C30-C31 Khac',sub:'Vat tu, chi phi khac',col:'#8b949e',prefix:'C3'}
+];
+
+function dStr(d){if(!d)return'';return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function dFmt(d){if(!d)return'Chon ngay';return d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear();}
+function today(){var d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate());}
+function fmtM(n){n=Math.round(n||0);if(Math.abs(n)>=1000000)return(n/1000000).toFixed(1)+'M';if(Math.abs(n)>=1000)return(n/1000).toFixed(0)+'K';return n.toLocaleString('vi');}
+function fmtFull(n){return Math.round(n||0).toLocaleString('vi');}
+function gs(r,k){return(r[k]||'').trim();}
+function gn(r,k){return parseFloat((r[k]||'').replace(/[^0-9.-]/g,''))||0;}
+function norm(s){return(s||'').toLowerCase().replace(/\s/g,'');}
+
+function showLoad(b,msg){var el=document.getElementById('ld');el.style.display=b?'flex':'none';if(msg)document.getElementById('ld-msg').textContent=msg;}
+function showErr(msg){var e=document.getElementById('err');e.textContent=msg;e.style.display=msg?'block':'none';}
+
+function buildUrl(raw){
+  if(!raw)return '';
+  var isPub=raw.indexOf('/pub?')>=0||raw.indexOf('output=csv')>=0;
+  var u=isPub?(raw.indexOf('output=csv')>=0?raw:raw+'&output=csv'):(function(){
+    var mm=raw.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
+    return mm?'https://docs.google.com/spreadsheets/d/'+mm[1]+'/pub?output=csv':raw;
+  })();
+  if(location.protocol==='file:')return 'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u);
+  return u;
+}
+
+function parseLine(s){var r=[],c='',q=false;for(var i=0;i<s.length;i++){var ch=s[i];if(ch==='"'){if(q&&s[i+1]==='"'){c+='"';i++;}else q=!q;}else if(ch===','&&!q){r.push(c);c='';}else c+=ch;}r.push(c);return r;}
+function parseSheet(txt){
+  var ls=txt.replace(/\r/g,'').split('\n').filter(function(l){return l.trim();});
+  var seen={};var rows=[];
+  for(var i=1;i<ls.length;i++){var c=parseLine(ls[i]);if(!c[0]||!c[0].trim())continue;var id=c[0].trim();if(seen[id])continue;seen[id]=true;rows.push(c);}
+  return rows;
+}
+
+function parseNgayTC(s){
+  if(!s)return '';
+  s=s.trim();
+  if(s.match(/^\d{4}-\d{2}-\d{2}/))return s.substring(0,10);
+  var m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if(m)return m[3]+'-'+String(m[2]).padStart(2,'0')+'-'+String(m[1]).padStart(2,'0');
+  return s.substring(0,10);
+}
+function parseNgayNH(s){
+  if(!s)return '';
+  s=s.trim();
+  var m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if(m)return m[3]+'-'+String(m[2]).padStart(2,'0')+'-'+String(m[1]).padStart(2,'0');
+  if(s.match(/^\d{4}-\d{2}-\d{2}/))return s.substring(0,10);
+  return '';
+}
+
+async function loadAll(){
+  showLoad(true,'Dang tai 3 tab...');showErr('');
+  try{
+    var urls=[buildUrl(CFG.urlTC),buildUrl(CFG.urlNH),buildUrl(CFG.urlKT)];
+    var results=await Promise.all(urls.map(function(u,i){
+      if(!u){return Promise.resolve('');}
+      var names=['ThuChi','NganHang','QuyKeToan'];
+      return fetch(u).then(function(r){if(!r.ok)throw new Error(names[i]+': HTTP '+r.status);return r.text();});
+    }));
+    DATA.tc=results[0]?parseSheet(results[0]):[];
+    DATA.nh=results[1]?parseSheet(results[1]):[];
+    DATA.kt=results[2]?parseSheet(results[2]):[];
+    var d=new Date();
+    document.getElementById('upd-t').textContent='Cap nhat '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');
+    render();
+  }catch(e){showErr('[Loi] '+e.message);}
+  showLoad(false);
+}
+
+function inRange(ngStr){
+  var f=CAL.from?dStr(CAL.from):'',t=CAL.to?dStr(CAL.to):'';
+  if(f&&ngStr<f)return false;if(t&&ngStr>t)return false;return true;
+}
+
+function calcMetrics(){
+  var m={
+    thuTM:0,thuNH:0,thuKT:0,thuTong:0,
+    chiTM:0,chiNH:0,chiKT:0,chiTong:0,
+    byDM:{},
+    nhVao:0,nhRa:0,nhSoDu:0,nhSoDuNgay:'',
+    ktSoDu:0,ktSoDuNgay:'',
+    tonTM:0
+  };
+  DM_GROUPS.forEach(function(g){m.byDM[g.id]={thu:0,chi:0};});
+
+  DATA.tc.forEach(function(r){
+    var ng=parseNgayTC(gs(r,2));
+    if(!inRange(ng))return;
+    var loai=norm(gs(r,CFG.colLoai));
+    var st=gn(r,CFG.colST);
+    var pt=norm(gs(r,CFG.colPT));
+    var dm=gs(r,CFG.colDM)||'';
+    var isThu=loai==='thu'||loai.indexOf('thu')===0;
+    var isChi=loai==='chi'||loai.indexOf('chi')===0;
+    if(DM_FILTER){var match=false;DM_GROUPS.forEach(function(g){if(g.id===DM_FILTER&&dm.indexOf(g.prefix)===0)match=true;});if(!match)return;}
+    if(isThu){
+      m.thuTong+=st;
+      if(pt==='tm'||pt==='tienmat'||pt==='tm')m.thuTM+=st;
+      else if(pt==='nh'||pt==='nganhang')m.thuNH+=st;
+      else if(pt==='kt'||pt==='ketoan')m.thuKT+=st;
+      else m.thuTM+=st;
+      DM_GROUPS.forEach(function(g){if(dm.indexOf(g.prefix)===0)m.byDM[g.id].thu+=st;});
+    }
+    if(isChi){
+      m.chiTong+=st;
+      if(pt==='tm'||pt==='tienmat')m.chiTM+=st;
+      else if(pt==='nh'||pt==='nganhang')m.chiNH+=st;
+      else if(pt==='kt'||pt==='ketoan')m.chiKT+=st;
+      else m.chiTM+=st;
+      DM_GROUPS.forEach(function(g){if(dm.indexOf(g.prefix)===0)m.byDM[g.id].chi+=st;});
+    }
+  });
+
+  var nhLast=null;
+  DATA.nh.forEach(function(r){
+    var ng=parseNgayNH(gs(r,1));
+    if(!ng)return;
+    var vao=gn(r,3),ra=gn(r,2),sodu=gn(r,4);
+    if(inRange(ng)){m.nhVao+=vao;m.nhRa+=ra;}
+    if(!nhLast||ng>nhLast.ng)nhLast={ng:ng,sodu:sodu};
+  });
+  if(nhLast){m.nhSoDu=nhLast.sodu;m.nhSoDuNgay=nhLast.ng;}
+
+  var ktLast=null;
+  DATA.kt.forEach(function(r){
+    var ng=parseNgayTC(gs(r,0));if(!ng)return;
+    var sodu=gn(r,1);
+    if(!ktLast||ng>ktLast.ng)ktLast={ng:ng,sodu:sodu};
+  });
+  if(ktLast){m.ktSoDu=ktLast.sodu;m.ktSoDuNgay=ktLast.ng;}
+
+  m.tonTM=CFG.tm0+m.thuTM-m.chiTM;
+  m.tonTong=m.tonTM+m.nhSoDu+m.ktSoDu;
+  m.laiRong=m.thuTong-m.chiTong;
+  return m;
+}
+
+function dr(lbl,val,col){return '<div class="dr"><span style="color:#8b949e">'+lbl+'</span><span style="font-weight:700;color:'+(col||'#e2e8f0')+'">'+fmtM(val)+'</span></div>';}
+function dnet(lbl,val,col){return '<div class="dnet" style="background:'+(col+'22')+'"><span style="color:#8b949e">'+lbl+'</span><span style="font-size:12px;font-weight:700;color:'+col+'">'+fmtM(val)+'</span></div>';}
+
+function render(){
+  var m=calcMetrics();LAST_M=m;
+  document.getElementById('lbl-tm0').textContent=fmtFull(CFG.tm0);
+
+  // Thu vao
+  var thuRows='';
+  DM_GROUPS.forEach(function(g){if(m.byDM[g.id]&&m.byDM[g.id].thu>0)thuRows+=dr(g.label.split(' ')[0],m.byDM[g.id].thu,'#00d26a');});
+  if(!thuRows)thuRows=dr('Chua co thu','0','#8b949e');
+  document.getElementById('bd-thu').innerHTML=thuRows+dnet('Tong thu',m.thuTong,'#56d364');
+
+  // Quy TM
+  document.getElementById('bd-tm').innerHTML=
+    dr('Ton dau',CFG.tm0,'#e2e8f0')+
+    dr('Thu TM',m.thuTM,'#00d26a')+
+    dr('Chi TM',m.chiTM,'#ff7b72')+
+    dnet('Ton cuoi TM',m.tonTM,m.tonTM<0?'#ff7b72':'#56d364');
+
+  // Quy NH
+  document.getElementById('bd-nh').innerHTML=
+    dr('Ghi co (vao)',m.nhVao,'#00d26a')+
+    dr('Ghi no (ra)',m.nhRa,'#ff7b72')+
+    dr('Phat sinh rong',m.nhVao-m.nhRa,m.nhVao>=m.nhRa?'#56d364':'#ff7b72')+
+    '<div class="dnet" style="background:rgba(88,166,255,.15)">'+
+      '<div><div style="font-size:9px;color:#8b949e">So du thuc te'+(m.nhSoDuNgay?' ('+m.nhSoDuNgay+')':'')+
+      '</div><div style="font-size:13px;font-weight:700;color:#58a6ff">'+fmtFull(m.nhSoDu)+'</div></div></div>';
+
+  // Quy KT
+  document.getElementById('bd-kt').innerHTML=
+    '<div class="dnet" style="background:rgba(167,139,250,.15)">'+
+      '<div><div style="font-size:9px;color:#8b949e">So du KT cam'+(m.ktSoDuNgay?' ('+m.ktSoDuNgay+')':'')+
+      '</div><div style="font-size:14px;font-weight:700;color:#a78bfa">'+fmtFull(m.ktSoDu)+'</div></div></div>';
+
+  // Chi ra
+  var chiRows='';
+  DM_GROUPS.forEach(function(g){if(m.byDM[g.id]&&m.byDM[g.id].chi>0)chiRows+=dr(g.label.split(' ')[0],m.byDM[g.id].chi,g.col);});
+  if(!chiRows)chiRows=dr('Chua co chi','0','#8b949e');
+  document.getElementById('bd-chi').innerHTML=chiRows+dnet('Tong chi',m.chiTong,'#ff7b72');
+
+  // Tong ton
+  document.getElementById('bd-ton').innerHTML=
+    dr('Quy TM',m.tonTM,'#00d26a')+
+    dr('Quy NH',m.nhSoDu,'#58a6ff')+
+    dr('KT cam',m.ktSoDu,'#a78bfa')+
+    dnet('Tong cuoi',m.tonTong,'#f0c040');
+
+  // Doi chieu NH
+  var diffNH=m.nhVao-m.thuNH,diffChi=m.nhRa-m.chiNH;
+  var rsHtml='<div style="font-size:10px;line-height:1.8">';
+  rsHtml+='<div>Vao NH vs Thu NH: <b style="color:'+(Math.abs(diffNH)<1000?'#56d364':'#f0c040')+'">'+fmtM(diffNH)+'</b></div>';
+  rsHtml+='<div>Ra NH vs Chi NH: <b style="color:'+(Math.abs(diffChi)<1000?'#56d364':'#f0c040')+'">'+fmtM(diffChi)+'</b></div>';
+  rsHtml+='<div style="margin-top:4px;color:#8b949e">Lai rong ky: <b style="color:'+(m.laiRong>=0?'#56d364':'#ff7b72')+'">'+fmtM(m.laiRong)+'</b></div>';
+  rsHtml+='</div>';
+  document.getElementById('rs-nh').innerHTML=rsHtml;
+
+  renderDmList(m);
+  setTimeout(function(){Object.keys(CP).forEach(function(k){var el=document.getElementById('c-'+k);if(el)CP[k].h=el.offsetHeight;});drawArrows();},50);
+}
+
+function renderDmList(m){
+  var html='<div class="dm-row on" onclick="setDM(null,this)" id="dm-all"><div style="font-size:9px;font-weight:700;color:#56d364">Tat ca</div></div>';
+  DM_GROUPS.forEach(function(g){
+    var d=m?m.byDM[g.id]:{thu:0,chi:0};
+    html+='<div class="dm-row" onclick="setDM(\''+g.id+'\',this)" id="dm-'+g.id+'">';
+    html+='<div style="font-size:9px;color:'+g.col+';font-weight:700">'+g.label.split(' ').slice(0,2).join(' ')+'</div>';
+    html+='<div style="font-size:8px;color:#8b949e">'+g.sub+'</div>';
+    if(d&&(d.thu||d.chi))html+='<div style="font-size:9px;margin-top:2px"><span style="color:#56d364">+'+fmtM(d.thu)+'</span> <span style="color:#ff7b72">-'+fmtM(d.chi)+'</span></div>';
+    html+='</div>';
+  });
+  document.getElementById('dm-list').innerHTML=html;
+}
+
+function setDM(id,el){
+  DM_FILTER=id;
+  document.querySelectorAll('.dm-row').forEach(function(r){r.classList.remove('on');});
+  el.classList.add('on');
+  render();
+}
+
+// DRAG
+function startDrag(e,k){var t=e.touches?e.touches[0]:e;var r=document.getElementById('c-'+k).getBoundingClientRect();DRAG.k=k;DRAG.ox=t.clientX-r.left;DRAG.oy=t.clientY-r.top;document.getElementById('c-'+k).style.zIndex=20;e.preventDefault();}
+function onMove(e){
+  if(!DRAG.k)return;var t=e.touches?e.touches[0]:e;
+  var cv=document.getElementById('cv'),cr=cv.getBoundingClientRect();
+  var c=CP[DRAG.k],el=document.getElementById('c-'+DRAG.k);
+  c.x=Math.max(0,Math.min(cv.offsetWidth-c.w,t.clientX-cr.left-DRAG.ox));
+  c.y=Math.max(0,Math.min(cv.offsetHeight-(c.h||80),t.clientY-cr.top-DRAG.oy));
+  el.style.left=c.x+'px';el.style.top=c.y+'px';drawArrows();if(e.touches)e.preventDefault();
+}
+function onUp(){if(DRAG.k){document.getElementById('c-'+DRAG.k).style.zIndex=2;DRAG.k=null;}}
+document.addEventListener('mousemove',onMove);
+document.addEventListener('touchmove',onMove,{passive:false});
+document.addEventListener('mouseup',onUp);document.addEventListener('touchend',onUp);
+
+function R(v){return Math.round(v);}
+function edge(k,s){var c=CP[k],h=c.h||100;return s==='r'?{x:c.x+c.w,y:c.y+h/2}:s==='l'?{x:c.x,y:c.y+h/2}:s==='b'?{x:c.x+c.w/2,y:c.y+h}:{x:c.x+c.w/2,y:c.y};}
+function bH(p1,p2){var mx=(p1.x+p2.x)/2;return 'M'+R(p1.x)+','+R(p1.y)+' C'+R(mx)+','+R(p1.y)+' '+R(mx)+','+R(p2.y)+' '+R(p2.x)+','+R(p2.y);}
+function bV(p1,p2){var my=(p1.y+p2.y)/2;return 'M'+R(p1.x)+','+R(p1.y)+' C'+R(p1.x)+','+R(my)+' '+R(p2.x)+','+R(my)+' '+R(p2.x)+','+R(p2.y);}
+function ap(d,col,w,da){return '<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="'+(w||2)+'" stroke-dasharray="'+(da?'6 3':'7 3')+'" style="animation:dash .75s linear infinite" marker-end="url(#ah)"/>';}
+function badge(p1,p2,txt,col,v){var mx=(p1.x+p2.x)/2,my=(p1.y+p2.y)/2,lw=Math.max(28,txt.length*6+8);var bx=v?mx+4:mx-lw/2,by=my-7;return '<rect x="'+R(bx)+'" y="'+R(by)+'" width="'+lw+'" height="14" rx="7" fill="#0d1117" stroke="'+col+'" stroke-width="0.7"/><text x="'+R(bx+lw/2)+'" y="'+R(by+10)+'" text-anchor="middle" fill="'+col+'" font-size="9" font-weight="700" font-family="sans-serif">'+txt+'</text>';}
+function dot(x,y,col){return '<circle cx="'+R(x)+'" cy="'+R(y)+'" r="3.5" fill="'+col+'"/>';}
+
+function drawArrows(){
+  var m=LAST_M;if(!m)return;
+  Object.keys(CP).forEach(function(k){var el=document.getElementById('c-'+k);if(el)CP[k].h=el.offsetHeight;});
+  var cv=document.getElementById('cv'),s=document.getElementById('arsvg');
+  s.setAttribute('viewBox','0 0 '+cv.offsetWidth+' '+cv.offsetHeight);
+  var defs='<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M1 2L8 5L1 8" fill="none" stroke="context-stroke" stroke-width="2" stroke-linecap="round"/></marker></defs>';
+  var o='';var p1,p2;
+
+  // Thu → Quy TM
+  p1=edge('thu','r');p2=edge('tm','l');
+  o+=ap(bH(p1,p2),'#00d26a',2.5);o+=badge(p1,p2,fmtM(m.thuTM),'#00d26a');
+  o+=dot(p1.x,p1.y,'#00d26a')+dot(p2.x,p2.y,'#00d26a');
+
+  // Thu → Quy NH (dashed, nếu có)
+  p1=edge('thu','b');p2=edge('nh','l');
+  var yMid=(p1.y+p2.y)/2;
+  o+='<path d="M'+R(p1.x)+','+R(p1.y)+' C'+R(p1.x)+','+R(yMid)+' '+R(p2.x)+','+R(yMid)+' '+R(p2.x)+','+R(p2.y)+'" fill="none" stroke="#58a6ff" stroke-width="1.5" stroke-dasharray="5 3" style="animation:dash .75s linear infinite" marker-end="url(#ah)"/>';
+  if(m.thuNH>0){
+    var bmx=(p1.x+p2.x)/2,bmy=(p1.y+p2.y)/2;
+    o+='<rect x="'+R(bmx-16)+'" y="'+R(bmy-7)+'" width="32" height="13" rx="6" fill="#0d1117" stroke="#58a6ff" stroke-width="0.6"/>';
+    o+='<text x="'+R(bmx)+'" y="'+R(bmy+4)+'" text-anchor="middle" fill="#58a6ff" font-size="8" font-family="sans-serif">'+fmtM(m.thuNH)+'</text>';
+  }
+
+  // Quy TM → Chi ra
+  p1=edge('tm','r');p2=edge('chi','l');
+  o+=ap(bH(p1,p2),'#ff7b72',2.5);o+=badge(p1,p2,fmtM(m.chiTM),'#ff7b72');
+  o+=dot(p1.x,p1.y,'#ff7b72')+dot(p2.x,p2.y,'#ff7b72');
+
+  // Quy NH → Chi (nhỏ)
+  p1=edge('nh','r');p2={x:CP.chi.x+CP.chi.w/2,y:CP.chi.y+CP.chi.h};
+  if(m.chiNH>0){
+    o+='<path d="'+bH(p1,p2)+'" fill="none" stroke="#ff7b72" stroke-width="1.5" stroke-dasharray="4 3" style="animation:dash .75s linear infinite" marker-end="url(#ah)"/>';
+  }
+
+  // Quy TM → Ton cuoi (dashed)
+  p1=edge('tm','b');p2=edge('ton','t');
+  o+=ap(bV(p1,p2),'#56d364',1.5,true);o+=badge(p1,p2,fmtM(m.tonTM),'#56d364',true);
+
+  // Quy NH → Ton cuoi (dashed)
+  p1=edge('nh','b');p2={x:CP.ton.x+CP.ton.w*0.5,y:CP.ton.y};
+  o+='<path d="'+bV(p1,p2)+'" fill="none" stroke="#58a6ff" stroke-width="1.5" stroke-dasharray="4 3" style="animation:dash .75s linear infinite" marker-end="url(#ah)"/>';
+
+  // KT → Ton cuoi
+  p1=edge('kt','r');p2={x:CP.ton.x+CP.ton.w,y:CP.ton.y+(CP.ton.h||80)*0.7};
+  o+='<path d="'+bH(p1,p2)+'" fill="none" stroke="#a78bfa" stroke-width="1.5" stroke-dasharray="4 3" style="animation:dash .75s linear infinite" marker-end="url(#ah)"/>';
+
+  s.innerHTML=defs+o;
+}
+
+// PERIOD & CALENDAR
+function setPeriod(p,btn){
+  ['today','week','month'].forEach(function(x){var el=document.getElementById('pb-'+x);if(el)el.classList.toggle('on',x===p);});
+  var t=today();
+  if(p==='today'){CAL.from=new Date(t);CAL.to=new Date(t);}
+  else if(p==='week'){var d=t.getDay();CAL.from=new Date(t.getFullYear(),t.getMonth(),t.getDate()-d);CAL.to=new Date(t);}
+  else if(p==='month'){CAL.from=new Date(t.getFullYear(),t.getMonth(),1);CAL.to=new Date(t.getFullYear(),t.getMonth()+1,0);}
+  updDateBtns();if(LAST_M!==null)render();
+}
+function updDateBtns(){document.getElementById('btn-from').textContent=dFmt(CAL.from);document.getElementById('btn-to').textContent=dFmt(CAL.to);}
+function openCal(target,btn){
+  var pop=document.getElementById('cal');var already=pop.classList.contains('show')&&CAL.target===target;
+  pop.classList.remove('show');if(already)return;
+  CAL.target=target;var base=(target==='from'?CAL.from:CAL.to)||today();
+  CAL.y=base.getFullYear();CAL.m=base.getMonth();buildCal();
+  var r=btn.getBoundingClientRect();
+  pop.style.top=(r.bottom+6)+'px';pop.style.left=Math.min(r.left,window.innerWidth-250)+'px';
+  pop.classList.add('show');
+}
+function closeCal(){document.getElementById('cal').classList.remove('show');}
+document.addEventListener('click',function(e){if(!e.target.closest('#cal')&&!e.target.closest('#btn-from')&&!e.target.closest('#btn-to'))closeCal();});
+function calNav(d){CAL.m+=d;if(CAL.m<0){CAL.m=11;CAL.y--;}if(CAL.m>11){CAL.m=0;CAL.y++;}buildCal();}
+function buildCal(){
+  document.getElementById('cal-title').textContent=MONTHS[CAL.m]+' '+CAL.y;
+  var g=document.getElementById('cal-grid');
+  var h=DOWS.map(function(d){return'<div style="text-align:center;font-size:9px;font-weight:700;color:#8b949e;padding:3px 0">'+d+'</div>';}).join('');
+  var first=new Date(CAL.y,CAL.m,1).getDay(),days=new Date(CAL.y,CAL.m+1,0).getDate(),t=today();
+  for(var i=0;i<first;i++)h+='<div></div>';
+  for(var day=1;day<=days;day++){
+    var dd=new Date(CAL.y,CAL.m,day);var cls='cd';
+    if(dd.toDateString()===t.toDateString())cls+=' today';
+    if(CAL.from&&dd.toDateString()===CAL.from.toDateString())cls+=' sel';
+    if(CAL.to&&dd.toDateString()===CAL.to.toDateString())cls+=' sel';
+    if(CAL.from&&CAL.to&&dd>CAL.from&&dd<CAL.to)cls+=' inr';
+    h+='<div class="'+cls+'" onclick="pickDay('+CAL.y+','+CAL.m+','+day+')">'+day+'</div>';
+  }
+  g.innerHTML=h;
+}
+function pickDay(y,mo,d){
+  var p=new Date(y,mo,d);
+  if(CAL.target==='from'){CAL.from=p;if(CAL.to&&CAL.to<CAL.from)CAL.to=null;updDateBtns();CAL.target='to';buildCal();}
+  else{if(CAL.from&&p<CAL.from)CAL.from=p;else CAL.to=p;updDateBtns();closeCal();['today','week','month'].forEach(function(x){var el=document.getElementById('pb-'+x);if(el)el.classList.remove('on');});if(LAST_M!==null)render();}
+}
+function clearCal(){if(CAL.target==='from'){CAL.from=null;document.getElementById('btn-from').textContent='Tu ngay';}else{CAL.to=null;document.getElementById('btn-to').textContent='Den ngay';}closeCal();if(LAST_M!==null)render();}
+
+// SETUP & SETTINGS
+function saveSetup(){
+  var uTC=(document.getElementById('su-tc').value||'').trim();
+  var uNH=(document.getElementById('su-nh').value||'').trim();
+  var uKT=(document.getElementById('su-kt').value||'').trim();
+  var tm0=parseFloat(document.getElementById('su-tm0').value)||0;
+  if(!uTC&&!uNH&&!uKT){document.getElementById('su-err').textContent='Nhap it nhat 1 link Sheet';document.getElementById('su-err').style.display='block';return;}
+  CFG.urlTC=uTC;CFG.urlNH=uNH;CFG.urlKT=uKT;CFG.tm0=tm0;
+  saveCFG();startApp();
+}
+function openSettings(){
+  document.getElementById('si-tc').value=CFG.urlTC;
+  document.getElementById('si-nh').value=CFG.urlNH;
+  document.getElementById('si-kt').value=CFG.urlKT;
+  document.getElementById('si-tm0').value=CFG.tm0;
+  document.getElementById('si-col-loai').value=CFG.colLoai;
+  document.getElementById('si-col-st').value=CFG.colST;
+  document.getElementById('si-col-pt').value=CFG.colPT;
+  document.getElementById('si-col-dm').value=CFG.colDM;
+  document.getElementById('si-note').style.display='none';
+  document.getElementById('settings-overlay').style.display='flex';
+}
+function closeSettings(){document.getElementById('settings-overlay').style.display='none';}
+function saveSettings(){
+  CFG.urlTC=(document.getElementById('si-tc').value||'').trim();
+  CFG.urlNH=(document.getElementById('si-nh').value||'').trim();
+  CFG.urlKT=(document.getElementById('si-kt').value||'').trim();
+  CFG.tm0=parseFloat(document.getElementById('si-tm0').value)||0;
+  CFG.colLoai=parseInt(document.getElementById('si-col-loai').value)||4;
+  CFG.colST=parseInt(document.getElementById('si-col-st').value)||6;
+  CFG.colPT=parseInt(document.getElementById('si-col-pt').value)||9;
+  CFG.colDM=parseInt(document.getElementById('si-col-dm').value)||15;
+  saveCFG();
+  var n=document.getElementById('si-note');n.textContent='Da luu! Dang tai lai...';n.style.display='block';
+  setTimeout(function(){closeSettings();loadAll();},600);
+}
+function saveCFG(){try{localStorage.setItem('ltien_cfg',JSON.stringify(CFG));}catch(e){}}
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeSettings();});
+
+function startApp(){
+  document.getElementById('setup').style.display='none';
+  document.getElementById('app').style.display='flex';
+  Object.keys(CP).forEach(function(k){var el=document.getElementById('c-'+k);if(el){el.style.left=CP[k].x+'px';el.style.top=CP[k].y+'px';}});
+  var t=today();CAL.from=new Date(t);CAL.to=new Date(t);updDateBtns();
+  loadAll();
+}
+
+
+var _APP_PW = 'nemthanh3637';
+var _SESSION_KEY = 'ltien_auth';
+
+function checkAuth(){
+  var s=sessionStorage.getItem(_SESSION_KEY);
+  if(s===_APP_PW){
+    document.getElementById('login-overlay').classList.add('hidden');
+  } else {
+    document.getElementById('login-overlay').classList.remove('hidden');
+    setTimeout(function(){var i=document.getElementById('loginInp');if(i)i.focus();},100);
+  }
+}
+
+function doLogin(){
+  var inp=document.getElementById('loginInp');
+  var err=document.getElementById('loginErr');
+  if(!inp)return;
+  if(inp.value===_APP_PW){
+    sessionStorage.setItem(_SESSION_KEY,_APP_PW);
+    document.getElementById('login-overlay').classList.add('hidden');
+    err.textContent='';
+  } else {
+    err.textContent='Mat khau khong dung, thu lai!';
+    inp.value='';
+    inp.focus();
+  }
+}
+
+window.onload=function(){
+  try{var s=localStorage.getItem('ltien_cfg');if(s)CFG=Object.assign(CFG,JSON.parse(s));}catch(e){}
+  checkAuth();
+  if(CFG.urlTC||CFG.urlNH||CFG.urlKT){startApp();}
+  else{document.getElementById('setup').style.display='flex';}
+  setInterval(function(){if(document.getElementById('app').style.display!=='none')loadAll();},5*60*1000);
+};
+window.addEventListener('resize',function(){drawArrows();});
+</script>
+</body>
+</html>
